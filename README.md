@@ -2,7 +2,7 @@
 
 Carta uses `@southneuhof/spool` as a workspace package. Declare `workspace:^` in packages that import it. Vue is an optional peer dependency for the Vue bindings.
 
-Browser export library with a framework-independent browser core and Vue bindings. PDF uses Chromium's native print dialog and keeps text selectable. XLSX uses structured HTML tables and ExcelJS. No server is required.
+Browser export library with a framework-independent core and Vue bindings. PDF uses Chromium's native print dialog and keeps text selectable. XLSX uses typed documents or structured HTML tables with ExcelJS. No server is required.
 
 ```vue
 <script setup lang="ts">
@@ -44,7 +44,7 @@ XLSX authoring details and supported limitations are in [XLSX.md](XLSX.md).
 
 ## Verification
 
-Run `pnpm --filter @southneuhof/spool type-check` and `pnpm --filter @southneuhof/spool build` from the Carta root. The existing browser proof remains in the [Spool repository](https://github.com/southneuhof/spool).
+Run `pnpm --filter @southneuhof/spool build` and `pnpm --filter @southneuhof/spool test` from the Carta root. The existing browser proof remains in the [Spool repository](https://github.com/southneuhof/spool).
 
 
 ## Export your own component without Loom

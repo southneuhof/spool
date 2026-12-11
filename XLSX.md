@@ -24,7 +24,7 @@ defineProps<{ rows: { name: string; amount: number }[] }>()
 </template>
 ```
 
-`XlsxSheet` declares a worksheet. Names must be unique, contain at most 31 characters, and follow Excel's worksheet naming rules. Without sheet wrappers, all tables become one worksheet. Sibling tables have a blank separator row. Each sheet starts a new page when printed as PDF. All sheets are exported regardless of the preview's selected tab.
+`XlsxSheet` declares a worksheet. Spool uses the outermost marked elements within the target, or the target itself if it is marked. Without markers, all tables in the target become one worksheet. Spool truncates names to 31 characters. The resulting names must be unique and follow Excel's naming rules. Sibling tables have a blank separator row. Each sheet starts a new page when printed as PDF. All sheets are exported regardless of the preview's selected tab.
 
 `XlsxCell` separates the stored value from its visible content. Values support strings, finite numbers, booleans, dates, null, and `{ formula, result? }`. Ordinary HTML cell contents remain strings, including leading zeroes and text beginning with `=`. Formulas require explicit metadata. `numberFormat` uses Excel format codes. `XlsxColumn` accepts width, minimum and maximum width in Excel character units. Automatic widths use browser measurements with bounds; wrapped row heights also account for the resulting column width. This approximates spreadsheet layout and does not promise pixel parity with HTML.
 
@@ -37,6 +37,8 @@ An ordinary anchor supplies a clickable hyperlink. Images inside cells support P
 Plain HTML can use `data-xlsx-sheet`, `data-xlsx-value`, `data-xlsx-format`, and `data-xlsx-link` directly. The raw value attribute is JSON. Dates use `{ "date": "2026-11-04T00:00:00.000Z" }`. Use the Vue components or `serializeXlsxValue` to serialize values safely.
 
 Core consumers can call `extractWorkbook(prepared.target)` to obtain the framework-neutral workbook model, inspect diagnostics, then call `writeXlsx(model)` for bytes. Prepare a connected document with `prepareDocument` first so resources and layout are ready, and dispose it afterward. `downloadXlsx(target, options)` handles preparation, serialization, download, and cleanup. Its measurement viewport is 1024 pixels wide.
+
+`writeXlsx(document)` also accepts a typed `ExportDocument` directly. Its values, number formats, links, and alignment supply the spreadsheet cells. `downloadXlsx(document, options)` accepts either typed document model. Both functions accept an optional `signal` to cancel the export.
 
 For the real Chromium proof, serve this package through Vite on port 5184 and run `node tests/browser-xlsx/verify.cjs`. The fixture verifies two sheets, typed values, styles, merges, a link, an image, and stable sizing across two application viewport sizes. It then reopens the generated workbook with ExcelJS.
 
