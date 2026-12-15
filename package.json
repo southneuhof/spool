@@ -5,7 +5,7 @@
   "description": "Browser PDF printing and XLSX exports with optional Vue bindings",
   "exports": {
     ".": "./src/index.ts",
-    "./vue": "./src/vue/index.ts"
+    "./vue": "./src/vue.ts"
   },
   "scripts": {
     "type-check": "tsc --noEmit",
@@ -46,7 +46,7 @@
   "typesVersions": {
     "*": {
       "vue": [
-        "./src/vue/index.ts"
+        "./src/vue.ts"
       ]
     }
   }

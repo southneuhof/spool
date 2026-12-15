@@ -1,22 +1,20 @@
-import { discoverSheets } from './sheets'
-
 export type PageOrientation = 'portrait' | 'landscape'
 
 export interface ExportStyles {
   mode: 'inherit' | 'isolated'
-  stylesheets?: readonly string[]
-  css?: string
+  stylesheets?: readonly string[] | undefined
+  css?: string | undefined
 }
 
 export interface PreparePrintOptions {
   target: HTMLElement
-  container?: HTMLElement
-  styles?: ExportStyles
-  title?: string
-  signal?: AbortSignal
-  timeoutMs?: number
-  layoutWidth?: number
-  orientation?: PageOrientation
+  container?: HTMLElement | undefined
+  styles?: ExportStyles | undefined
+  title?: string | undefined
+  signal?: AbortSignal | undefined
+  timeoutMs?: number | undefined
+  layoutWidth?: number | undefined
+  orientation?: PageOrientation | undefined
 }
 
 export interface PreparedPrint {
@@ -25,6 +23,25 @@ export interface PreparedPrint {
   readonly target: HTMLElement
   print(): void
   dispose(): void
+}
+
+const sheetMarker = '[data-xlsx-sheet]'
+
+export function worksheetName(name: string): string {
+  return name.slice(0, 31)
+}
+
+export function discoverSheets(target: HTMLElement): { element: HTMLElement; name: string }[] {
+  const roots = target.matches(sheetMarker)
+    ? [target]
+    : [...target.querySelectorAll<HTMLElement>(sheetMarker)].filter(element => {
+        const parentSheet = element.parentElement?.closest(sheetMarker)
+        return !parentSheet || !target.contains(parentSheet)
+      })
+  return (roots.length ? roots : [target]).map((element, index) => ({
+    element,
+    name: worksheetName(element.getAttribute('data-xlsx-sheet') || `Sheet${index + 1}`),
+  }))
 }
 
 const printCss = `
@@ -70,16 +87,14 @@ function frameHelpers(document: Document, target: HTMLElement): Node {
   const header = headers.item(0)
   const footer = footers.item(0)
   if (!header && !footer) return target
-  function contextFor(helper: HTMLElement): HTMLElement {
+  const contextFor = (helper: HTMLElement): HTMLElement => {
     let content = helper
-    let ancestor = helper.parentElement
-    while (ancestor) {
+    for (let ancestor = helper.parentElement; ancestor; ancestor = ancestor.parentElement) {
       const shell = document.importNode(ancestor, false)
       shell.removeAttribute('data-xlsx-sheet')
       shell.append(content)
       content = shell
       if (ancestor === target) break
-      ancestor = ancestor.parentElement
     }
     return content
   }
@@ -103,22 +118,29 @@ function frameHelpers(document: Document, target: HTMLElement): Node {
   return wrapper
 }
 
+const liveSelector = 'input,textarea,select,canvas'
+
 function copyLiveState(source: HTMLElement, clone: HTMLElement): HTMLElement {
+  const view = source.ownerDocument.defaultView
+  const Input = view?.HTMLInputElement ?? HTMLInputElement
+  const TextArea = view?.HTMLTextAreaElement ?? HTMLTextAreaElement
+  const Select = view?.HTMLSelectElement ?? HTMLSelectElement
+  const Canvas = view?.HTMLCanvasElement ?? HTMLCanvasElement
+  const sources = [...(source.matches(liveSelector) ? [source] : []), ...source.querySelectorAll(liveSelector)]
+  const clones = [...(clone.matches(liveSelector) ? [clone] : []), ...clone.querySelectorAll(liveSelector)]
   let result = clone
-  const sources = [source, ...source.querySelectorAll('*')]
-  const clones = [clone, ...clone.querySelectorAll('*')]
   for (const [index, original] of sources.entries()) {
     const destination = clones[index]
     if (!destination) continue
-    if (original instanceof (source.ownerDocument.defaultView?.HTMLInputElement ?? HTMLInputElement) && 'checked' in destination && 'value' in destination) {
+    if (original instanceof Input && 'checked' in destination && 'value' in destination) {
       destination.value = original.value
       destination.checked = original.checked
-    } else if (original instanceof (source.ownerDocument.defaultView?.HTMLTextAreaElement ?? HTMLTextAreaElement) && 'value' in destination) {
+    } else if (original instanceof TextArea && 'value' in destination) {
       destination.value = original.value
       destination.textContent = original.value
-    } else if (original instanceof (source.ownerDocument.defaultView?.HTMLSelectElement ?? HTMLSelectElement) && 'selectedIndex' in destination) {
+    } else if (original instanceof Select && 'selectedIndex' in destination) {
       destination.selectedIndex = original.selectedIndex
-    } else if (original instanceof (source.ownerDocument.defaultView?.HTMLCanvasElement ?? HTMLCanvasElement)) {
+    } else if (original instanceof Canvas) {
       const canvas = clone.ownerDocument.createElement('canvas')
       copyAttributes(original, canvas)
       canvas.width = original.width
@@ -152,7 +174,10 @@ async function prepare(options: PreparePrintOptions, paginate: boolean): Promise
   const frame = container.ownerDocument.createElement('iframe')
   frame.title = options.title ?? 'Export'
   frame.setAttribute('aria-hidden', 'true')
-  Object.assign(frame.style, { position: 'fixed', left: '-100000px', top: '0', width: `${options.layoutWidth ?? (target.getBoundingClientRect().width || 1024)}px`, height: '800px', border: '0' })
+  Object.assign(frame.style, {
+    position: 'fixed', left: '-100000px', top: '0',
+    width: `${options.layoutWidth ?? (target.getBoundingClientRect().width || 1024)}px`, height: '800px', border: '0',
+  })
   container.append(frame)
   const document = frame.contentDocument
   const window = frame.contentWindow
@@ -193,14 +218,12 @@ async function prepare(options: PreparePrintOptions, paginate: boolean): Promise
     for (const script of clone.querySelectorAll('script')) script.remove()
     let content: Node = paginate ? frameHelpers(document, clone) : clone
     if (styles.mode === 'inherit') {
-      let ancestor = target.parentElement
-      while (ancestor && ancestor !== source.body) {
+      for (let ancestor = target.parentElement; ancestor && ancestor !== source.body; ancestor = ancestor.parentElement) {
         const shell = document.createElement(ancestor.tagName)
         copyAttributes(ancestor, shell)
         shell.setAttribute('data-spool-context', '')
         shell.append(content)
         content = shell
-        ancestor = ancestor.parentElement
       }
     }
     document.body.append(content)
@@ -237,19 +260,14 @@ async function prepare(options: PreparePrintOptions, paginate: boolean): Promise
   }
 }
 
-/** Prepare reusable content without moving print helpers into pagination wrappers. */
-export function prepareDocument(options: PreparePrintOptions): Promise<PreparedPrint> {
-  return prepare(options, false)
-}
+export const prepareDocument = (options: PreparePrintOptions) => prepare(options, false)
+export const preparePrint = (options: PreparePrintOptions) => prepare(options, true)
 
-/** Prepare a document for native browser printing. */
-export function preparePrint(options: PreparePrintOptions): Promise<PreparedPrint> {
-  return prepare(options, true)
+export function runPrint(prepared: PreparedPrint, onAfterPrint = prepared.dispose): void {
+  prepared.frame.contentWindow?.addEventListener('afterprint', onAfterPrint, { once: true })
+  try { prepared.print() } catch (error) { onAfterPrint(); throw error }
 }
 
 export async function print(options: PreparePrintOptions): Promise<void> {
-  const prepared = await preparePrint(options)
-  const window = prepared.frame.contentWindow
-  window?.addEventListener('afterprint', prepared.dispose, { once: true })
-  try { prepared.print() } catch (error) { prepared.dispose(); throw error }
+  runPrint(await preparePrint(options))
 }
