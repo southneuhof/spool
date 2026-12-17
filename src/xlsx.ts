@@ -1,4 +1,3 @@
-import ExcelJS from 'exceljs'
 import { discoverSheets, prepareDocument, worksheetName, type ExportStyles, type PageOrientation } from './print'
 
 export type XlsxScalar = string | number | boolean | Date | null
@@ -268,6 +267,9 @@ export async function writeXlsx(document: WorkbookDocument | ExportDocument, opt
   const { orientation, signal, baseURI } = options
   signal?.throwIfAborted()
   const { sheets } = 'kind' in document ? workbookFromExport(document, baseURI) : document
+  const excelModule = await import('exceljs')
+  const ExcelJS = excelModule.default ?? excelModule
+  signal?.throwIfAborted()
   const workbook = new ExcelJS.Workbook()
   workbook.calcProperties.fullCalcOnLoad = true
   for (const model of sheets) {
