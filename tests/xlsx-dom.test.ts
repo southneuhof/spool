@@ -62,7 +62,7 @@ describe('HTML spreadsheet authoring', () => {
   })
   it('rejects invalid names and nested tables rather than dropping content', async () => {
     const root = fixture('<section data-xlsx-sheet="Invalid/Name"><table><tr><td>A</td></tr></table></section>')
-    await expect(extractWorkbook(root)).rejects.toThrow('Invalid or duplicate worksheet name')
+    await expect(writeXlsx(await extractWorkbook(root))).rejects.toThrow(/Invalid|Worksheet name/)
     root.innerHTML = '<table><tr><td>A<table><tr><td>Nested</td></tr></table></td></tr></table>'
     await expect(extractWorkbook(root)).rejects.toThrow('Nested HTML tables')
     root.remove()

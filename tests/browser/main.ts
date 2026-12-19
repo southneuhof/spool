@@ -1,5 +1,5 @@
 import { createApp, defineComponent, h } from 'vue'
-import { PrintHeader, PrintFooter, PrintKeepTogether, PrintPageBreak } from '../../src/vue/print'
+import { PrintHeader, PrintFooter, PrintKeepTogether, PrintPageBreak } from '../../src/vue'
 import { prepareDocument, preparePrint, print } from '../../src/print'
 const Report = defineComponent({ setup() { return () => h('article', {class:'report',id:'report'}, [
   h(PrintHeader,{repeat:'every-page'},()=> 'Spool repeated header'),

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { createApp, h } from 'vue'
 import { describe, expect, it } from 'vitest'
-import { ExportTable } from '../src/vue/document'
+import { ExportTable } from '../src/vue'
 
 describe('generic report authoring', () => {
   it('keeps arbitrary report titles separate from worksheet names and preserves custom rendered text', () => {

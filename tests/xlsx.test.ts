@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import ExcelJS from 'exceljs'
-import { writeXlsx } from '../src/xlsx'
-import { parseXlsxValue, serializeXlsxValue, type WorkbookDocument } from '../src/workbook'
+import { parseXlsxValue, serializeXlsxValue, writeXlsx, type WorkbookDocument } from '../src'
 
 describe('workbook output', () => {
   it('roundtrips typed values, layout, merges, links, images and multiple worksheets through the real XLSX archive', async () => {

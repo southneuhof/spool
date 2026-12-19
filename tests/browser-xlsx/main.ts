@@ -1,5 +1,5 @@
 import { createApp, defineComponent, h } from 'vue'
-import { XlsxCell, XlsxSheet } from '../../src/vue/xlsx'
+import { XlsxCell, XlsxSheet } from '../../src/vue'
 import { prepareDocument } from '../../src/print'
 import { extractWorkbook, writeXlsx } from '../../src/xlsx'
 const image = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAGUlEQVR4nGNkqDjBQApgIkn1qIZRDUNKAwAFBAFgtwPMAwAAAABJRU5ErkJggg=='

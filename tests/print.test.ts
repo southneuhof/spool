@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { preparePrint } from '../src/print'
-import { exportCellText } from '../src/document'
+import { exportCellText, preparePrint } from '../src'
 
 describe('export boundaries', () => {
   it('rejects missing content without leaving an export frame', async () => {
